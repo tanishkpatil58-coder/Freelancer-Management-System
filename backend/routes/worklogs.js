@@ -24,12 +24,18 @@ router.get('/', verifyToken, async (req, res) => {
     }
 });
 
-router.post('/', verifyToken, requireRole(['FREELANCER']), async (req, res) => {
-    const { project_id, date, hours, description } = req.body;
+router.post('/', verifyToken, requireRole(['FREELANCER', 'ADMIN']), async (req, res) => {
+    let { freelancer_id, project_id, date, hours, description } = req.body;
+    
+    // If freelancer is logging, use their own ID
+    if (req.user.role === 'FREELANCER') {
+        freelancer_id = req.user.freelancer_id;
+    }
+
     try {
         await pool.query(
             'INSERT INTO WORK_LOGS (freelancer_id, project_id, date, hours, description) VALUES (?, ?, ?, ?, ?)',
-            [req.user.freelancer_id, project_id, date, hours, description]
+            [freelancer_id, project_id, date, hours, description]
         );
         res.status(201).json({ message: "Work log submitted" });
     } catch (err) {

@@ -7,7 +7,13 @@ const router = express.Router();
 
 router.get('/', verifyToken, requireRole(['ADMIN']), async (req, res) => {
     try {
-        const [users] = await pool.query('SELECT id, name, email, role, created_at FROM USERS');
+        const [users] = await pool.query(`
+            SELECT u.id, u.name, u.email, u.role, u.created_at, 
+                   f.id as freelancer_id, c.id as client_id, c.company_name
+            FROM USERS u
+            LEFT JOIN FREELANCERS f ON u.id = f.user_id
+            LEFT JOIN CLIENTS c ON u.id = c.user_id
+        `);
         res.json(users);
     } catch (err) {
         res.status(500).json({ error: err.message });

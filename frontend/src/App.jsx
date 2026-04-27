@@ -19,6 +19,7 @@ import FreelancerProfile from './pages/FreelancerProfile';
 import FreelancerLogs from './pages/FreelancerLogs';
 import FreelancerEarnings from './pages/FreelancerEarnings';
 import ClientDirectory from './pages/ClientDirectory';
+import AdminProjects from './pages/AdminProjects';
 
 const ProtectedRoute = ({ children, roles }) => {
     const { user } = useAuthStore();
@@ -62,6 +63,7 @@ function App() {
                 <Route path="/admin/freelancers/:id" element={<ProtectedRoute roles={['ADMIN']}><AdminFreelancerProfile /></ProtectedRoute>} />
                 <Route path="/admin/clients" element={<ProtectedRoute roles={['ADMIN']}><AdminClients /></ProtectedRoute>} />
                 <Route path="/admin/clients/:id" element={<ProtectedRoute roles={['ADMIN']}><AdminClientProfile /></ProtectedRoute>} />
+                <Route path="/projects" element={<ProtectedRoute roles={['ADMIN', 'CLIENT']}><AdminProjects /></ProtectedRoute>} />
                 <Route path="/my-profile" element={<ProtectedRoute roles={['FREELANCER']}><FreelancerProfile /></ProtectedRoute>} />
                 <Route path="/my-logs" element={<ProtectedRoute roles={['FREELANCER']}><FreelancerLogs /></ProtectedRoute>} />
                 <Route path="/my-earnings" element={<ProtectedRoute roles={['FREELANCER']}><FreelancerEarnings /></ProtectedRoute>} />

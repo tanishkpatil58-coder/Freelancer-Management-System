@@ -22,13 +22,26 @@ router.get('/', verifyToken, async (req, res) => {
 });
 
 router.post('/', verifyToken, requireRole(['ADMIN', 'CLIENT']), async (req, res) => {
-    const { title, description } = req.body;
-    let client_id = req.body.client_id;
-    if (req.user.role === 'CLIENT') client_id = req.user.client_id;
+    const { name, description, client_id } = req.body;
+    let targetClientId = client_id;
+    if (req.user.role === 'CLIENT') targetClientId = req.user.client_id;
     
+    if (!name || !targetClientId) {
+        return res.status(400).json({ error: "Name and Client ID are required" });
+    }
+
     try {
-        await pool.query('INSERT INTO PROJECTS (client_id, title, description) VALUES (?, ?, ?)', [client_id, title, description]);
+        await pool.query('INSERT INTO PROJECTS (client_id, name, description) VALUES (?, ?, ?)', [targetClientId, name, description]);
         res.status(201).json({ message: "Project created" });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+router.delete('/:id', verifyToken, requireRole(['ADMIN']), async (req, res) => {
+    try {
+        await pool.query('DELETE FROM PROJECTS WHERE id = ?', [req.params.id]);
+        res.json({ message: "Project deleted" });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }

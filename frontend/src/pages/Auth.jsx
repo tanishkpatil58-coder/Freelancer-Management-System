@@ -65,27 +65,27 @@ const Auth = () => {
     };
 
     return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-gray-900 transition-colors p-4">
+        <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 transition-colors p-4">
             <div className="flex items-center space-x-3 mb-8">
                 <img src="/logo2.png" alt="Freelanco Logo" className="h-12 w-auto object-contain" />
             </div>
-            <div className="w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] overflow-hidden">
+            <div className="w-full max-w-md bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
                 
                 {/* Tabs */}
-                <div className="flex border-b border-gray-100 dark:border-gray-700 relative">
+                <div className="flex border-b border-gray-100 relative">
                     <button
                         onClick={() => { setIsLogin(true); setError(''); }}
                         className={`flex-1 py-4 text-center font-medium transition-colors relative z-10 ${
                             isLogin 
-                            ? 'text-blue-600 dark:text-blue-400' 
-                            : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                            ? 'text-blue-600' 
+                            : 'text-gray-400 hover:text-gray-600'
                         }`}
                     >
                         Login
                         {isLogin && (
                             <motion.div 
                                 layoutId="tab-indicator" 
-                                className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400" 
+                                className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600" 
                             />
                         )}
                     </button>
@@ -93,15 +93,15 @@ const Auth = () => {
                         onClick={() => { setIsLogin(false); setError(''); }}
                         className={`flex-1 py-4 text-center font-medium transition-colors relative z-10 ${
                             !isLogin 
-                            ? 'text-blue-600 dark:text-blue-400' 
-                            : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                            ? 'text-blue-600' 
+                            : 'text-gray-400 hover:text-gray-600'
                         }`}
                     >
                         Create Account
                         {!isLogin && (
                             <motion.div 
                                 layoutId="tab-indicator" 
-                                className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400" 
+                                className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600" 
                             />
                         )}
                     </button>
@@ -109,7 +109,7 @@ const Auth = () => {
 
                 <div className="p-8">
                     {/* Role Selector */}
-                    <div className="flex bg-slate-100 dark:bg-gray-700/50 rounded-xl p-1 mb-8 relative">
+                    <div className="flex bg-slate-100 rounded-xl p-1 mb-8 relative">
                         {['FREELANCER', 'CLIENT', 'ADMIN'].map((r) => (
                             <button
                                 key={r}
@@ -117,14 +117,14 @@ const Auth = () => {
                                 onClick={() => setRole(r)}
                                 className={`flex-1 py-2 px-3 text-sm font-medium rounded-lg transition-colors relative z-10 ${
                                     role === r 
-                                    ? 'text-blue-600 dark:text-blue-400' 
-                                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                                    ? 'text-blue-600' 
+                                    : 'text-gray-500 hover:text-gray-700'
                                 }`}
                             >
                                 {role === r && (
                                     <motion.div
                                         layoutId="role-pill"
-                                        className="absolute inset-0 bg-white dark:bg-gray-600 rounded-lg shadow-sm -z-10"
+                                        className="absolute inset-0 bg-white rounded-lg shadow-sm -z-10"
                                         transition={{ type: "spring", stiffness: 500, damping: 30 }}
                                     />
                                 )}
@@ -134,7 +134,7 @@ const Auth = () => {
                     </div>
                     
                     {error && (
-                        <div className="mb-6 p-3 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg text-sm text-center">
+                        <div className="mb-6 p-3 bg-red-50 border border-red-100 text-red-600 rounded-lg text-sm text-center">
                             {error}
                         </div>
                     )}
@@ -149,13 +149,13 @@ const Auth = () => {
                                     exit={{ height: 0, opacity: 0, overflow: 'hidden', marginBottom: 0 }}
                                     transition={{ duration: 0.3, ease: 'easeInOut' }}
                                 >
-                                    <label className="block text-sm font-semibold text-slate-700 dark:text-gray-200 mb-1.5">
+                                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                                         Full Name
                                     </label>
                                     <input
                                         type="text"
                                         required
-                                        className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-700 border border-slate-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-400/20 dark:focus:border-blue-400 transition-all text-slate-700 dark:text-gray-100 placeholder-slate-400"
+                                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-700 placeholder-slate-400"
                                         placeholder="John Doe"
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
@@ -165,13 +165,13 @@ const Auth = () => {
                         </AnimatePresence>
 
                         <div className="mb-5">
-                            <label className="block text-sm font-semibold text-slate-700 dark:text-gray-200 mb-1.5">
+                            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                                 Email Address
                             </label>
                             <input
                                 type="email"
                                 required
-                                className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-700 border border-slate-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-400/20 dark:focus:border-blue-400 transition-all text-slate-700 dark:text-gray-100 placeholder-slate-400"
+                                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-700 placeholder-slate-400"
                                 placeholder="name@example.com"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
@@ -179,13 +179,13 @@ const Auth = () => {
                         </div>
                         
                         <div className="mb-6">
-                            <label className="block text-sm font-semibold text-slate-700 dark:text-gray-200 mb-1.5">
+                            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                                 Password
                             </label>
                             <input
                                 type="password"
                                 required
-                                className="w-full px-4 py-3 bg-slate-50 dark:bg-gray-700 border border-slate-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-400/20 dark:focus:border-blue-400 transition-all text-slate-700 dark:text-gray-100 placeholder-slate-400 tracking-wider"
+                                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-700 placeholder-slate-400 tracking-wider"
                                 placeholder="••••••••"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}

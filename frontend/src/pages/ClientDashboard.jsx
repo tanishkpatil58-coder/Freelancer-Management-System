@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/useAuthStore';
 import useCurrencyStore from '../store/useCurrencyStore';
@@ -12,15 +12,40 @@ const ClientDashboard = () => {
     const navigate = useNavigate();
     const [insights, setInsights] = useState([]);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [data, setData] = useState({
+        stats: { pendingPayouts: 0, totalPaid: 0, hoursToReview: 0, activeTeam: 0 },
+        recentActivity: []
+    });
+
+    const fetchStats = async () => {
+        try {
+            setLoading(true);
+            const res = await axios.get('http://localhost:5000/api/stats/client', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setData(res.data);
+            setLoading(false);
+        } catch (err) {
+            console.error(err);
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (token) {
+            fetchStats();
+        }
+    }, [token]);
 
     const handleRefreshAnalysis = async () => {
         setIsAnalyzing(true);
         try {
             const res = await axios.post('http://localhost:5000/api/ai/analyze', {
-                totalPaid: '0.00',
-                pendingPayouts: '0.00',
-                hoursToReview: '0',
-                activeTeam: '6',
+                totalPaid: data.stats.totalPaid,
+                pendingPayouts: data.stats.pendingPayouts,
+                hoursToReview: data.stats.hoursToReview,
+                activeTeam: data.stats.activeTeam,
                 currency: currency,
             }, {
                 headers: { Authorization: `Bearer ${token}` }
@@ -35,13 +60,11 @@ const ClientDashboard = () => {
     };
 
     const statCards = [
-        { title: 'Pending Payouts', value: 'All clear!', icon: AlertCircle, bg: 'bg-[#F97316]' },
-        { title: 'Total Paid (Lifetime)', value: `${symbol}0.00`, icon: IndianRupee, bg: 'bg-[#6366F1]' },
-        { title: 'Hours to Review', value: '0h', icon: Clock, bg: 'bg-[#3B82F6]' },
-        { title: 'Active Team', value: '6', icon: Users, bg: 'bg-[#10B981]' },
+        { title: 'Pending Payouts', value: `${symbol}${parseFloat(data.stats.pendingPayouts).toLocaleString()}`, icon: AlertCircle, bg: 'bg-[#F97316]' },
+        { title: 'Total Paid (Lifetime)', value: `${symbol}${parseFloat(data.stats.totalPaid).toLocaleString()}`, icon: IndianRupee, bg: 'bg-[#6366F1]' },
+        { title: 'Hours to Review', value: `${data.stats.hoursToReview}h`, icon: Clock, bg: 'bg-[#3B82F6]' },
+        { title: 'Active Team', value: data.stats.activeTeam.toString(), icon: Users, bg: 'bg-[#10B981]' },
     ];
-
-    const recentActivity = [];
 
     const getGreeting = () => {
         const hour = new Date().getHours();
@@ -49,6 +72,12 @@ const ClientDashboard = () => {
         if (hour < 17) return 'Good afternoon';
         return 'Good evening';
     };
+
+    if (loading) return (
+        <div className="flex items-center justify-center h-64">
+            <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+        </div>
+    );
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
@@ -162,12 +191,30 @@ const ClientDashboard = () => {
                             <h2 className="text-lg font-bold text-slate-900">Recent Activity</h2>
                             <Clock className="w-4 h-4 text-slate-400" />
                         </div>
-                        <div className="flex flex-col items-center justify-center py-12 text-center">
-                            <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 mb-4">
-                                <Clock className="w-6 h-6" />
-                            </div>
-                            <p className="font-bold text-slate-900 mb-1">No activity</p>
-                            <p className="text-sm text-slate-500">Logs will appear here.</p>
+                        
+                        <div className="space-y-6">
+                            {data.recentActivity.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center py-12 text-center">
+                                    <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 mb-4">
+                                        <Clock className="w-6 h-6" />
+                                    </div>
+                                    <p className="font-bold text-slate-900 mb-1">No activity</p>
+                                    <p className="text-sm text-slate-500">Logs will appear here.</p>
+                                </div>
+                            ) : (
+                                data.recentActivity.map((activity, index) => (
+                                    <div key={index} className="flex items-center justify-between pb-6 border-b border-slate-50 last:border-0 last:pb-0">
+                                        <div className="flex items-start gap-3">
+                                            <div className={`w-2 h-2 rounded-full mt-2 ${activity.color}`}></div>
+                                            <div>
+                                                <p className="font-bold text-slate-900 text-sm">{activity.name}</p>
+                                                <p className="text-xs text-slate-500 mt-0.5 truncate max-w-[120px]">{activity.task}</p>
+                                            </div>
+                                        </div>
+                                        <div className="px-2 py-1 bg-slate-50 rounded text-xs font-semibold text-slate-600">{activity.time}h</div>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     </div>
                 </div>

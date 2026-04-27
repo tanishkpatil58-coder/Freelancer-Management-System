@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/useAuthStore';
 import useCurrencyStore from '../store/useCurrencyStore';
@@ -13,15 +13,41 @@ const AdminDashboard = () => {
     const [insights, setInsights] = useState([]);
     const navigate = useNavigate();
     const [isAnalyzing, setIsAnalyzing] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [data, setData] = useState({
+        stats: { pendingPayouts: 0, totalPaid: 0, hoursToReview: 0, activeTeam: 0 },
+        recentActivity: [],
+        chartData: []
+    });
+
+    const fetchStats = async () => {
+        try {
+            setLoading(true);
+            const res = await axios.get('http://localhost:5000/api/stats/admin', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setData(res.data);
+            setLoading(false);
+        } catch (err) {
+            console.error(err);
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (token) {
+            fetchStats();
+        }
+    }, [token]);
 
     const handleRefreshAnalysis = async () => {
         setIsAnalyzing(true);
         try {
             const res = await axios.post('http://localhost:5000/api/ai/analyze', {
-                totalPaid: '93,000.00',
-                pendingPayouts: '18,750.00',
-                hoursToReview: '7.5',
-                activeTeam: '5',
+                totalPaid: data.stats.totalPaid,
+                pendingPayouts: data.stats.pendingPayouts,
+                hoursToReview: data.stats.hoursToReview,
+                activeTeam: data.stats.activeTeam,
                 currency: currency,
             }, {
                 headers: { Authorization: `Bearer ${token}` }
@@ -35,27 +61,11 @@ const AdminDashboard = () => {
         }
     };
 
-    const chartData = [
-        { name: '1', amount: 15000 },
-        { name: '5', amount: 30000 },
-        { name: '10', amount: 55000 },
-        { name: '15', amount: 45000 },
-        { name: '20', amount: 20000 },
-    ];
-
     const statCards = [
-        { title: 'Pending Payouts', value: `${symbol}18,750.00`, icon: AlertCircle, color: 'text-white', bg: 'bg-[#F97316]' },
-        { title: 'Total Paid (Lifetime)', value: `${symbol}93,000.00`, icon: IndianRupee, color: 'text-white', bg: 'bg-[#6366F1]' },
-        { title: 'Hours to Review', value: '7.5h', icon: Clock, color: 'text-white', bg: 'bg-[#3B82F6]' },
-        { title: 'Active Team', value: '5', icon: Users, color: 'text-white', bg: 'bg-[#10B981]' },
-    ];
-
-    const recentActivity = [
-        { name: 'Akash Singh', task: 'Work', time: '6h', color: 'bg-emerald-500' },
-        { name: 'Ravi Kumar', task: 'programming', time: '2.2h', color: 'bg-emerald-500' },
-        { name: 'Ravi Kumar', task: 'frontend programmming', time: '5h', color: 'bg-amber-500' },
-        { name: 'Ravi Kumar', task: 'designing', time: '8h', color: 'bg-emerald-500' },
-        { name: 'Carol Wu', task: 'testing', time: '9h', color: 'bg-emerald-500' },
+        { title: 'Pending Payouts', value: `${symbol}${parseFloat(data.stats.pendingPayouts).toLocaleString()}`, icon: AlertCircle, color: 'text-white', bg: 'bg-[#F97316]' },
+        { title: 'Total Paid (Lifetime)', value: `${symbol}${parseFloat(data.stats.totalPaid).toLocaleString()}`, icon: IndianRupee, color: 'text-white', bg: 'bg-[#6366F1]' },
+        { title: 'Hours to Review', value: `${data.stats.hoursToReview}h`, icon: Clock, color: 'text-white', bg: 'bg-[#3B82F6]' },
+        { title: 'Active Team', value: data.stats.activeTeam.toString(), icon: Users, color: 'text-white', bg: 'bg-[#10B981]' },
     ];
 
     const getGreeting = () => {
@@ -64,6 +74,12 @@ const AdminDashboard = () => {
         if (hour < 17) return 'Good afternoon';
         return 'Good evening';
     };
+
+    if (loading) return (
+        <div className="flex items-center justify-center h-64">
+            <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+        </div>
+    );
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
@@ -165,27 +181,31 @@ const AdminDashboard = () => {
                     <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
                         <div className="flex justify-between items-center mb-8">
                             <h2 className="text-lg font-bold text-slate-900">Payment Volume</h2>
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">LAST 20 PAYMENTS</span>
+                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">MONTHLY TREND</span>
                         </div>
                         <div className="h-[300px] w-full">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart data={chartData} margin={{ top: 5, right: 0, bottom: 0, left: -20 }}>
-                                    <defs>
-                                        <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.1}/>
-                                            <stop offset="95%" stopColor="#3B82F6" stopOpacity={0}/>
-                                        </linearGradient>
-                                    </defs>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} />
-                                    <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} tickFormatter={(value) => `${value / 1000}k`} />
-                                    <Tooltip 
-                                        contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)' }}
-                                        formatter={(value) => [`${symbol}${value}`, 'Volume']}
-                                    />
-                                    <Area type="monotone" dataKey="amount" stroke="#3B82F6" strokeWidth={2} fillOpacity={1} fill="url(#colorAmount)" activeDot={{r: 6, strokeWidth: 0, fill: '#3B82F6'}} />
-                                </AreaChart>
-                            </ResponsiveContainer>
+                            {data.chartData.length === 0 ? (
+                                <div className="h-full flex items-center justify-center text-slate-400 text-sm">No payment data yet</div>
+                            ) : (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <AreaChart data={data.chartData} margin={{ top: 5, right: 0, bottom: 0, left: -20 }}>
+                                        <defs>
+                                            <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.1}/>
+                                                <stop offset="95%" stopColor="#3B82F6" stopOpacity={0}/>
+                                            </linearGradient>
+                                        </defs>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                        <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} />
+                                        <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} tickFormatter={(value) => `${symbol}${value}`} />
+                                        <Tooltip 
+                                            contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)' }}
+                                            formatter={(value) => [`${symbol}${parseFloat(value).toLocaleString()}`, 'Volume']}
+                                        />
+                                        <Area type="monotone" dataKey="amount" stroke="#3B82F6" strokeWidth={2} fillOpacity={1} fill="url(#colorAmount)" activeDot={{r: 6, strokeWidth: 0, fill: '#3B82F6'}} />
+                                    </AreaChart>
+                                </ResponsiveContainer>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -199,20 +219,27 @@ const AdminDashboard = () => {
                         </div>
                         
                         <div className="space-y-6">
-                            {recentActivity.map((activity, index) => (
-                                <div key={index} className="flex items-center justify-between pb-6 border-b border-slate-50 last:border-0 last:pb-0">
-                                    <div className="flex items-start gap-3">
-                                        <div className={`w-2 h-2 rounded-full mt-2 ${activity.color}`}></div>
-                                        <div>
-                                            <p className="font-bold text-slate-900 text-sm">{activity.name}</p>
-                                            <p className="text-xs text-slate-500 mt-0.5">{activity.task}</p>
+                            {data.recentActivity.length === 0 ? (
+                                <div className="text-slate-400 text-sm text-center py-8">No recent activity</div>
+                            ) : (
+                                data.recentActivity.map((activity, index) => (
+                                    <div key={index} className="flex items-center justify-between pb-6 border-b border-slate-50 last:border-0 last:pb-0">
+                                        <div className="flex items-start gap-3">
+                                            <div className={`w-2 h-2 rounded-full mt-2 ${
+                                                activity.status === 'PAID' ? 'bg-emerald-500' : 
+                                                activity.status === 'APPROVED' ? 'bg-blue-500' : 'bg-amber-500'
+                                            }`}></div>
+                                            <div>
+                                                <p className="font-bold text-slate-900 text-sm">{activity.name}</p>
+                                                <p className="text-xs text-slate-500 mt-0.5 truncate max-w-[120px]">{activity.task}</p>
+                                            </div>
+                                        </div>
+                                        <div className="px-2 py-1 bg-slate-50 rounded text-xs font-semibold text-slate-600">
+                                            {activity.time}h
                                         </div>
                                     </div>
-                                    <div className="px-2 py-1 bg-slate-50 rounded text-xs font-semibold text-slate-600">
-                                        {activity.time}
-                                    </div>
-                                </div>
-                            ))}
+                                ))
+                            )}
                         </div>
                     </div>
                 </div>

@@ -13,6 +13,7 @@ const AdminFreelancers = () => {
 
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [newFreelancer, setNewFreelancer] = useState({ name: '', email: '', skills: '' });
+    const [totalPaid, setTotalPaid] = useState(0);
 
     // Fetch freelancers from DB
     const fetchFreelancers = async () => {
@@ -31,6 +32,11 @@ const AdminFreelancers = () => {
                 joined: u.created_at,
             }));
             setFreelancers(freelancerUsers);
+            
+            const statsRes = await axios.get('http://localhost:5000/api/stats/admin', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setTotalPaid(statsRes.data.stats.totalPaid);
         } catch (err) {
             console.error('Failed to fetch freelancers:', err);
         } finally {
@@ -46,7 +52,7 @@ const AdminFreelancers = () => {
         { title: 'Total Freelancers', value: freelancers.length, icon: Users, color: 'text-blue-600', bg: 'bg-blue-50' },
         { title: 'Active This Month', value: freelancers.filter(f => f.status === 'Active').length, icon: Briefcase, color: 'text-emerald-600', bg: 'bg-emerald-50' },
         { title: 'Pending Reviews', value: freelancers.filter(f => f.status === 'Pending Review').length, icon: AlertCircle, color: 'text-amber-600', bg: 'bg-amber-50' },
-        { title: 'Total Paid Out', value: '₹1.2M', icon: IndianRupee, color: 'text-purple-600', bg: 'bg-purple-50' },
+        { title: 'Total Paid Out', value: `₹${parseFloat(totalPaid).toLocaleString()}`, icon: IndianRupee, color: 'text-purple-600', bg: 'bg-purple-50' },
     ];
 
     // Delete from DB

@@ -1,12 +1,20 @@
 import { useState, useRef, useEffect } from 'react';
 import useCurrencyStore from '../store/useCurrencyStore';
-import { Download, ArrowRight, Eye, FileText, CheckCircle2, ChevronDown } from 'lucide-react';
+import useAuthStore from '../store/useAuthStore';
+import { Download, ArrowRight, Eye, FileText, CheckCircle2, ChevronDown, Loader2, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const Payments = () => {
     const { symbol } = useCurrencyStore();
+    const { token, user } = useAuthStore();
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const dropdownRef = useRef(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    const [pendingApprovals, setPendingApprovals] = useState([]);
+    const [paymentHistory, setPaymentHistory] = useState([]);
+    const [selectedFreelancer, setSelectedFreelancer] = useState(null);
 
     // Close dropdown when clicking outside
     useEffect(() => {
@@ -19,36 +27,72 @@ const Payments = () => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    const [pendingApprovals, setPendingApprovals] = useState([
-        { id: 1, name: 'Ravi Kumar', initial: 'R', items: 1, amount: '3,300.00', note: 'Frontend bug fixes' },
-        { id: 2, name: 'Carol Wu', initial: 'C', items: 1, amount: '27,000.00', note: 'UI/UX Mobile redesign' },
-    ]);
+    const fetchData = async () => {
+        try {
+            setLoading(true);
+            
+            // Fetch pending approvals
+            const pendingRes = await fetch('http://localhost:5000/api/payments/pending', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const pendingData = await pendingRes.json();
+            setPendingApprovals(Array.isArray(pendingData) ? pendingData : []);
 
-    const [paymentHistory, setPaymentHistory] = useState([
-        { id: 1, date: '3/26/2026', name: 'Ravi Kumar', note: 'Payment for 2 work items.', status: 'Completed', amount: '21,000.00' }
-    ]);
+            // Fetch payment history
+            const historyRes = await fetch('http://localhost:5000/api/payments', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const historyData = await historyRes.json();
+            setPaymentHistory(Array.isArray(historyData) ? historyData : []);
 
-    const [selectedFreelancer, setSelectedFreelancer] = useState(null);
+            setLoading(false);
+        } catch (err) {
+            setError(err.message);
+            setLoading(false);
+        }
+    };
 
-    const handlePay = () => {
+    useEffect(() => {
+        if (token) {
+            fetchData();
+        }
+    }, [token]);
+
+    const handlePay = async () => {
         if (!selectedFreelancer) return;
 
-        // Add to history
-        const newHistory = {
-            id: Date.now(),
-            date: new Date().toLocaleDateString(),
-            name: selectedFreelancer.name,
-            note: selectedFreelancer.note,
-            status: 'Completed',
-            amount: selectedFreelancer.amount
-        };
+        try {
+            const res = await fetch('http://localhost:5000/api/payments', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    freelancer_id: selectedFreelancer.freelancer_id,
+                    amount: selectedFreelancer.total_amount,
+                    date: new Date().toISOString().split('T')[0],
+                    note: selectedFreelancer.notes || 'Payment for approved work'
+                })
+            });
 
-        setPaymentHistory([newHistory, ...paymentHistory]);
-        
-        // Remove from pending
-        setPendingApprovals(pendingApprovals.filter(p => p.id !== selectedFreelancer.id));
-        setSelectedFreelancer(null);
+            if (res.ok) {
+                setSelectedFreelancer(null);
+                fetchData();
+            } else {
+                const data = await res.json();
+                alert(data.message || 'Error processing payment');
+            }
+        } catch (err) {
+            alert(err.message);
+        }
     };
+
+    if (loading) return (
+        <div className="flex items-center justify-center h-64">
+            <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+        </div>
+    );
 
     return (
         <div className="space-y-12 max-w-7xl mx-auto">
@@ -63,7 +107,7 @@ const Payments = () => {
                 <div>
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-lg font-bold text-slate-900">Pending Approvals</h2>
-                        <span className="px-2 py-1 bg-blue-50 text-blue-600 rounded text-xs font-bold">2 Freelancers</span>
+                        <span className="px-2 py-1 bg-blue-50 text-blue-600 rounded text-xs font-bold">{pendingApprovals.length} Freelancers</span>
                     </div>
 
                     <div className="space-y-4">
@@ -72,10 +116,10 @@ const Payments = () => {
                         ) : (
                             pendingApprovals.map((item) => (
                                 <div 
-                                    key={item.id} 
+                                    key={item.freelancer_id} 
                                     onClick={() => setSelectedFreelancer(item)}
                                     className={`bg-white rounded-xl shadow-sm border p-5 cursor-pointer transition-all ${
-                                        selectedFreelancer?.id === item.id ? 'border-blue-500 ring-1 ring-blue-500' : 'border-slate-100 hover:border-blue-200'
+                                        selectedFreelancer?.freelancer_id === item.freelancer_id ? 'border-blue-500 ring-1 ring-blue-500' : 'border-slate-100 hover:border-blue-200'
                                     }`}
                                 >
                                     <div className="flex items-start gap-4 mb-6">
@@ -89,7 +133,7 @@ const Payments = () => {
                                     </div>
                                     <div className="flex items-center justify-between border-t border-slate-50 pt-4">
                                         <span className="text-sm text-slate-500 font-medium">Total Owing</span>
-                                        <span className="text-lg font-bold text-slate-900">{symbol}{item.amount}</span>
+                                        <span className="text-lg font-bold text-slate-900">{symbol}{parseFloat(item.total_amount).toLocaleString()}</span>
                                     </div>
                                 </div>
                             ))
@@ -125,11 +169,11 @@ const Payments = () => {
                                     </div>
                                     <div className="flex justify-between items-center mb-4 pb-4 border-b border-slate-200">
                                         <span className="text-slate-600 font-medium">Work Description</span>
-                                        <span className="text-slate-900 text-right max-w-[200px] truncate">{selectedFreelancer.note}</span>
+                                        <span className="text-slate-900 text-right max-w-[200px] truncate" title={selectedFreelancer.notes}>{selectedFreelancer.notes}</span>
                                     </div>
                                     <div className="flex justify-between items-center mt-6">
                                         <span className="text-lg font-bold text-slate-900">Total Payable</span>
-                                        <span className="text-2xl font-bold text-blue-600">{symbol}{selectedFreelancer.amount}</span>
+                                        <span className="text-2xl font-bold text-blue-600">{symbol}{parseFloat(selectedFreelancer.total_amount).toLocaleString()}</span>
                                     </div>
                                 </div>
 
@@ -178,7 +222,7 @@ const Payments = () => {
                                                     <div className="max-h-60 overflow-y-auto">
                                                         {pendingApprovals.map((item) => (
                                                             <button
-                                                                key={item.id}
+                                                                key={item.freelancer_id}
                                                                 onClick={() => {
                                                                     setSelectedFreelancer(item);
                                                                     setIsDropdownOpen(false);
@@ -190,7 +234,7 @@ const Payments = () => {
                                                                 </div>
                                                                 <div>
                                                                     <div className="font-bold text-slate-900 text-sm">{item.name}</div>
-                                                                    <div className="text-xs text-slate-500 font-medium">Due: {symbol}{item.amount}</div>
+                                                                    <div className="text-xs text-slate-500 font-medium">Due: {symbol}{parseFloat(item.total_amount).toLocaleString()}</div>
                                                                 </div>
                                                             </button>
                                                         ))}
@@ -233,24 +277,37 @@ const Payments = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                                {paymentHistory.map((payment) => (
-                                    <tr key={payment.id} className="hover:bg-slate-50/50 transition-colors">
-                                        <td className="px-6 py-4 text-slate-500">{payment.date}</td>
-                                        <td className="px-6 py-4 font-bold text-slate-900">{payment.name}</td>
-                                        <td className="px-6 py-4">{payment.note}</td>
-                                        <td className="px-6 py-4">
-                                            <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded text-xs font-bold">
-                                                {payment.status}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 font-bold text-slate-900">{symbol}{payment.amount}</td>
-                                        <td className="px-6 py-4 text-right">
-                                            <button className="p-1.5 text-slate-400 hover:text-slate-600 transition-colors">
-                                                <Eye className="w-4 h-4" />
-                                            </button>
+                                {paymentHistory.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="6" className="px-6 py-12 text-center text-slate-500">
+                                            <div className="flex flex-col items-center gap-2">
+                                                <AlertCircle className="w-8 h-8 text-slate-300" />
+                                                <p>No payment history found</p>
+                                            </div>
                                         </td>
                                     </tr>
-                                ))}
+                                ) : (
+                                    paymentHistory.map((payment) => (
+                                        <tr key={payment.id} className="hover:bg-slate-50/50 transition-colors">
+                                            <td className="px-6 py-4 text-slate-500">{new Date(payment.date).toLocaleDateString()}</td>
+                                            <td className="px-6 py-4 font-bold text-slate-900">{payment.freelancer_name}</td>
+                                            <td className="px-6 py-4 max-w-xs truncate" title={payment.note}>{payment.note}</td>
+                                            <td className="px-6 py-4">
+                                                <span className={`px-2.5 py-1 rounded text-xs font-bold ${
+                                                    payment.status === 'COMPLETED' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                                }`}>
+                                                    {payment.status}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 font-bold text-slate-900">{symbol}{parseFloat(payment.amount).toLocaleString()}</td>
+                                            <td className="px-6 py-4 text-right">
+                                                <button className="p-1.5 text-slate-400 hover:text-slate-600 transition-colors">
+                                                    <Eye className="w-4 h-4" />
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
                             </tbody>
                         </table>
                     </div>

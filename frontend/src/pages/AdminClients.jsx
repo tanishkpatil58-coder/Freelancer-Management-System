@@ -13,6 +13,8 @@ const AdminClients = () => {
 
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [newClient, setNewClient] = useState({ name: '', contact: '', email: '' });
+    const [totalRevenue, setTotalRevenue] = useState(0);
+    const [activeProjects, setActiveProjects] = useState(0);
 
     // Fetch clients from DB
     const fetchClients = async () => {
@@ -31,6 +33,17 @@ const AdminClients = () => {
                 joined: u.created_at,
             }));
             setClients(clientUsers);
+
+            const statsRes = await axios.get('http://localhost:5000/api/stats/admin', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setTotalRevenue(statsRes.data.stats.totalRevenue);
+
+            // Active projects - let's fetch real count from projects API
+            const projRes = await axios.get('http://localhost:5000/api/projects', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setActiveProjects(projRes.data.length);
         } catch (err) {
             console.error('Failed to fetch clients:', err);
         } finally {
@@ -44,9 +57,9 @@ const AdminClients = () => {
 
     const statCards = [
         { title: 'Total Clients', value: clients.length, icon: Building2, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-        { title: 'Active Projects', value: '84', icon: Briefcase, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+        { title: 'Active Projects', value: activeProjects, icon: Briefcase, color: 'text-emerald-600', bg: 'bg-emerald-50' },
         { title: 'Pending Verifications', value: clients.filter(c => c.status === 'Pending Verification').length, icon: FileText, color: 'text-amber-600', bg: 'bg-amber-50' },
-        { title: 'Total Revenue', value: '₹4.2M', icon: CreditCard, color: 'text-purple-600', bg: 'bg-purple-50' },
+        { title: 'Total Revenue', value: `₹${parseFloat(totalRevenue).toLocaleString()}`, icon: CreditCard, color: 'text-purple-600', bg: 'bg-purple-50' },
     ];
 
     // Delete from DB

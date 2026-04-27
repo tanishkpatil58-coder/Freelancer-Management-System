@@ -23,14 +23,14 @@ const Dashboard = () => {
         { title: 'Total Revenue', value: '₹45,231', icon: IndianRupee, color: 'text-success' },
         { title: 'Active Projects', value: '12', icon: Briefcase, color: 'text-primary-start' },
         { title: 'Hours Logged', value: '143', icon: Clock, color: 'text-warning' },
-        { title: 'Total Freelancers', value: '24', icon: Users, color: 'text-textPrimary dark:text-white' },
+        { title: 'Total Freelancers', value: '24', icon: Users, color: 'text-textPrimary' },
     ];
 
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-bold text-textPrimary dark:text-white">Welcome back, {user?.name}</h1>
-                <p className="text-textSecondary dark:text-gray-400">Here is what's happening with your projects today.</p>
+                <h1 className="text-2xl font-bold text-textPrimary">Welcome back, {user?.name}</h1>
+                <p className="text-textSecondary">Here is what's happening with your projects today.</p>
             </div>
 
             {/* Stat Cards */}
@@ -40,10 +40,10 @@ const Dashboard = () => {
                     return (
                         <div key={index} className="card flex items-center justify-between">
                             <div>
-                                <p className="text-sm text-textSecondary dark:text-gray-400 font-medium">{stat.title}</p>
-                                <p className="text-2xl font-bold text-textPrimary dark:text-white mt-1">{stat.value}</p>
+                                <p className="text-sm text-textSecondary font-medium">{stat.title}</p>
+                                <p className="text-2xl font-bold text-textPrimary mt-1">{stat.value}</p>
                             </div>
-                            <div className={`p-3 rounded-lg bg-gray-50 dark:bg-gray-700 ${stat.color}`}>
+                            <div className={`p-3 rounded-lg bg-gray-50 ${stat.color}`}>
                                 <Icon size={24} />
                             </div>
                         </div>
@@ -53,7 +53,7 @@ const Dashboard = () => {
 
             {/* Chart Section */}
             <div className="card">
-                <h2 className="text-lg font-bold text-textPrimary dark:text-white mb-6">Revenue Overview</h2>
+                <h2 className="text-lg font-bold text-textPrimary mb-6">Revenue Overview</h2>
                 <div className="h-[300px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={chartData} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>

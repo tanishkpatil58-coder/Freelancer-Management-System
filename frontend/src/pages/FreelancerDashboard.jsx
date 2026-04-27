@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/useAuthStore';
 import useCurrencyStore from '../store/useCurrencyStore';
@@ -12,15 +12,40 @@ const FreelancerDashboard = () => {
     const navigate = useNavigate();
     const [insights, setInsights] = useState([]);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [data, setData] = useState({
+        stats: { pendingPay: 0, totalEarned: 0, hoursToReview: 0, activeTeam: 0 },
+        recentActivity: []
+    });
+
+    const fetchStats = async () => {
+        try {
+            setLoading(true);
+            const res = await axios.get('http://localhost:5000/api/stats/freelancer', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setData(res.data);
+            setLoading(false);
+        } catch (err) {
+            console.error(err);
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (token) {
+            fetchStats();
+        }
+    }, [token]);
 
     const handleRefreshAnalysis = async () => {
         setIsAnalyzing(true);
         try {
             const res = await axios.post('http://localhost:5000/api/ai/analyze', {
-                totalPaid: '0.00',
-                pendingPayouts: '0.00',
-                hoursToReview: '0',
-                activeTeam: '6',
+                totalPaid: data.stats.totalEarned,
+                pendingPayouts: data.stats.pendingPay,
+                hoursToReview: data.stats.hoursToReview,
+                activeTeam: data.stats.activeTeam,
                 currency: currency,
             }, {
                 headers: { Authorization: `Bearer ${token}` }
@@ -35,13 +60,11 @@ const FreelancerDashboard = () => {
     };
 
     const statCards = [
-        { title: 'My Pending Pay', value: 'All clear!', icon: AlertCircle, bg: 'bg-[#F97316]' },
-        { title: 'Total Earned', value: `${symbol}0.00`, icon: IndianRupee, bg: 'bg-[#6366F1]' },
-        { title: 'Hours to Review', value: '0h', icon: Clock, bg: 'bg-[#3B82F6]' },
-        { title: 'Active Team', value: '6', icon: Users, bg: 'bg-[#10B981]' },
+        { title: 'My Pending Pay', value: `${symbol}${parseFloat(data.stats.pendingPay).toLocaleString()}`, icon: AlertCircle, bg: 'bg-[#F97316]' },
+        { title: 'Total Earned', value: `${symbol}${parseFloat(data.stats.totalEarned).toLocaleString()}`, icon: IndianRupee, bg: 'bg-[#6366F1]' },
+        { title: 'Hours to Review', value: `${data.stats.hoursToReview}h`, icon: Clock, bg: 'bg-[#3B82F6]' },
+        { title: 'Active Team', value: data.stats.activeTeam.toString(), icon: Users, bg: 'bg-[#10B981]' },
     ];
-
-    const recentActivity = [];
 
     const getGreeting = () => {
         const hour = new Date().getHours();
@@ -49,6 +72,12 @@ const FreelancerDashboard = () => {
         if (hour < 17) return 'Good afternoon';
         return 'Good evening';
     };
+
+    if (loading) return (
+        <div className="flex items-center justify-center h-64">
+            <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+        </div>
+    );
 
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
@@ -71,21 +100,23 @@ const FreelancerDashboard = () => {
             </div>
 
             {/* Profile Completion Banner */}
-            <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
-                <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-bold text-slate-900">Complete your profile</h3>
-                    <span className="text-sm font-bold text-blue-600">60%</span>
+            {user?.skills ? null : (
+                <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+                    <div className="flex items-center justify-between mb-3">
+                        <h3 className="font-bold text-slate-900">Complete your profile</h3>
+                        <span className="text-sm font-bold text-blue-600">60%</span>
+                    </div>
+                    <div className="w-full bg-slate-100 rounded-full h-2 mb-3">
+                        <div className="bg-gradient-to-r from-yellow-400 to-orange-500 h-2 rounded-full transition-all" style={{ width: '60%' }}></div>
+                    </div>
+                    <div className="flex items-center justify-between">
+                        <p className="text-sm text-slate-500">Complete these to unlock auto-matching: <span className="font-semibold text-slate-700 underline cursor-pointer">Add Skills, Bio</span></p>
+                        <button onClick={() => navigate('/settings')} className="px-4 py-2 border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 rounded-lg text-sm font-medium transition-colors">
+                            Complete Profile
+                        </button>
+                    </div>
                 </div>
-                <div className="w-full bg-slate-100 rounded-full h-2 mb-3">
-                    <div className="bg-gradient-to-r from-yellow-400 to-orange-500 h-2 rounded-full transition-all" style={{ width: '60%' }}></div>
-                </div>
-                <div className="flex items-center justify-between">
-                    <p className="text-sm text-slate-500">Complete these to unlock auto-matching: <span className="font-semibold text-slate-700 underline cursor-pointer">Add Skills, Bio</span></p>
-                    <button className="px-4 py-2 border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 rounded-lg text-sm font-medium transition-colors">
-                        Complete Profile
-                    </button>
-                </div>
-            </div>
+            )}
 
             {/* Stat Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -167,7 +198,7 @@ const FreelancerDashboard = () => {
                             <span className="px-3 py-1 bg-blue-50 text-blue-600 rounded-lg text-xs font-bold">Auto Match</span>
                         </div>
                         <div className="flex flex-col items-center justify-center py-8 text-center">
-                            <p className="text-slate-500">Complete your profile to see matches.</p>
+                            <p className="text-slate-500">{user?.skills ? 'No new matches found based on your skills.' : 'Complete your profile to see matches.'}</p>
                         </div>
                     </div>
                 </div>
@@ -180,7 +211,7 @@ const FreelancerDashboard = () => {
                             <Clock className="w-4 h-4 text-slate-400" />
                         </div>
 
-                        {recentActivity.length === 0 ? (
+                        {data.recentActivity.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-12 text-center">
                                 <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 mb-4">
                                     <Clock className="w-6 h-6" />
@@ -190,16 +221,16 @@ const FreelancerDashboard = () => {
                             </div>
                         ) : (
                             <div className="space-y-6">
-                                {recentActivity.map((a, i) => (
+                                {data.recentActivity.map((a, i) => (
                                     <div key={i} className="flex items-center justify-between pb-4 border-b border-slate-50 last:border-0 last:pb-0">
                                         <div className="flex items-start gap-3">
                                             <div className={`w-2 h-2 rounded-full mt-2 ${a.color}`}></div>
                                             <div>
                                                 <p className="font-bold text-slate-900 text-sm">{a.name}</p>
-                                                <p className="text-xs text-slate-500 mt-0.5">{a.task}</p>
+                                                <p className="text-xs text-slate-500 mt-0.5 truncate max-w-[120px]">{a.task}</p>
                                             </div>
                                         </div>
-                                        <div className="px-2 py-1 bg-slate-50 rounded text-xs font-semibold text-slate-600">{a.time}</div>
+                                        <div className="px-2 py-1 bg-slate-50 rounded text-xs font-semibold text-slate-600">{a.time}h</div>
                                     </div>
                                 ))}
                             </div>
